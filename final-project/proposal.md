@@ -20,11 +20,21 @@ Improper waste disposal and unmanaged waste accumulation are environmental conce
 - Integrate both modules into a web-based application that allows users to upload an image, select an analysis module, and view the resulting visualizations and measurements.
 
 ## 4. Dataset Plan
+
+### TACO (Trash Annotations in Context)
+- Source: (https://github.com/pedropro/TACO and https://zenodo.org/records/3587843)
+- Dataset Size: Approximately 1,500 images with 4,784 annotated litter instances in the commonly cited release.
+- Classes: 60 detailed litter categories organized under 28 supercategories. Examples include cigarette, plastic film, clear plastic bottle, plastic bottle cap, plastic wrapper, drink can, plastic straw, disposable plastic cup, glass bottle, paper cup, cardboard/carton, aluminium foil, garbage bag, food waste, and unlabeled litter.
+- Acquisition: Obtain the images and annotation files from the official repository or Zenodo record. Confirm the downloaded archive version and license before use.
+Supplementary candidate: BeachLitter Dataset v2022
+
+### Beachlitter Dataset v2022 - Litter Assessment
 - Source: Beachlitter Dataset v2022 - Litter Assessment (https://doi.org/10.17882/85472) 
 - Dataset Size: 3,500 original beach photographs and 3,500 corresponding pixel-level annotated segmentation masks.
 - Classes: Eight semantic classes, including artificial litter, natural litter, sandy beach, sea, sky, living, non-living, and background.
 - Acquisition: official SEANOE repository
 
+### StreetView-Waste — Waste-Container Overflow Assessment
 - Source: StreetView-Waste — Waste-Container Overflow Assessment (https://streetview-waste.di.ubi.pt/)
 - Dataset Size: The full dataset contains 36,478 images. Its published resources include waste-container annotations and an overflow-segmentation benchmark with annotated waste regions.
 - Classes: Visible waste overflow segmentation masks. Container annotations may be used to help define or inspect the relevant analysis region.
