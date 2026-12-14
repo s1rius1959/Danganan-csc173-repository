@@ -159,5 +159,13 @@ def predict_taco_instances(model, image, device, torch):
     return scores, labels, boxes, masks
 
 
+def filter_taco_instances(scores, labels, boxes, masks, score_threshold):
+    if not 0 <= score_threshold <= 1:
+        raise ValueError("The score threshold must be between 0 and 1.")
+
+    keep = scores >= score_threshold
+    return scores[keep], labels[keep], boxes[keep], masks[keep]
+
+
 def model_modified_time(path):
     return Path(path).stat().st_mtime_ns

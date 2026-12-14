@@ -17,6 +17,7 @@ from PIL import Image
 
 from inference import (
     STREETVIEW_SIZE,
+    filter_taco_instances,
     load_rtrees_model,
     load_taco_model,
     model_modified_time,
@@ -160,7 +161,14 @@ def page_taco():
     st.caption("Mask R-CNN ResNet-50 FPN v2, 10 grouped classes. Test box AP 13.1%, "
                "mask AP 12.0% - modest prototype.")
     up = st.file_uploader("Upload a litter image", type=["jpg", "jpeg", "png"], key="t")
-    thr = st.slider("Score threshold", 0.05, 0.95, 0.3, 0.05)
+    thr = st.slider(
+        "Score threshold",
+        0.05,
+        0.95,
+        0.3,
+        0.05,
+        help="Only detections at or above this confidence score are shown.",
+    )
     if not up:
         return
     if not TACO_MODEL.exists():
@@ -174,6 +182,9 @@ def page_taco():
         scores, labels, boxes, masks = predict_taco_instances(
             model, rgb_image, device, torch
         )
+    scores, labels, boxes, masks = filter_taco_instances(
+        scores, labels, boxes, masks, thr
+    )
     rgb = np.asarray(rgb_image)
     out = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
     palette = [
@@ -200,6 +211,8 @@ def page_taco():
              "Score": [round(float(s), 3) for s in scores],
              "Area (px)": [int(m.sum()) for m in masks]},
             use_container_width=True)
+    else:
+        st.info("No instances met the selected score threshold.")
 
 
 # ------------------------------------------------------------------- main
