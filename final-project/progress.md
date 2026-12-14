@@ -11,7 +11,7 @@
 | Dataset preparation | Complete | Prepared separate BeachLitter, StreetView-Waste, and TACO workflows. |
 | Baseline/model experiments | Complete | Trained traditional Random Forest baselines for BeachLitter and StreetView-Waste, plus a TACO Mask R-CNN. |
 | Model evaluation | Complete for current experiments | TACO final test evaluation is complete. StreetView expanded model was compared on validation; the original pilot remains the selected candidate. |
-| Application | Not started | Next major phase: build an app that presents the tasks as separate workflows. |
+| Application | First inference-capable prototype implemented | Three separate workflows support the matching model-loading and image-prediction pipelines. Real checkpoint verification remains pending because artifacts are only in Google Drive. |
 | Final report and demo | In progress / pending | Document results and limitations; prepare the required demonstration. |
 
 ## 1. Dataset Progress
@@ -78,9 +78,9 @@ These are modest prototype results. The test split has been used for final evalu
 
 ## 4. Next Steps
 
-- [ ] Build the required application with separate BeachLitter, StreetView-Waste Overflow, and TACO workflows.
-- [ ] Decide how the StreetView app will obtain a container ROI for user-submitted images.
-- [ ] Test each app workflow with representative images and clearly show predictions and limitations.
+- [x] Build the first application version with separate BeachLitter, StreetView-Waste Overflow, and TACO workflows.
+- [x] Use a user-selected StreetView ROI for arbitrary uploads; a separate container detector remains a possible future improvement.
+- [ ] Download the selected model artifacts from Google Drive and verify each workflow with representative images.
 - [ ] Write the final README and project report with dataset-specific methods, metrics, and limitations.
 - [ ] Prepare and record the required project demonstration.
 
