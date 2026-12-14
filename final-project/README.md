@@ -1,106 +1,47 @@
-# [Project Title: e.g., Real-Time Object Detection for Waste Sorting]
-**CSC173 Intelligent Systems Final Project**  
-*Mindanao State University - Iligan Institute of Technology*  
-**Student:** [Your Full Name], [Student ID]  
-**Semester:** [e.g., AY 2025-2026 Sem 1]  
-[![Python](https://img.shields.io/badge/Python-3.8+-blue)](https://python.org) [![PyTorch](https://img.shields.io/badge/PyTorch-2.0-orange)](https://pytorch.org)
+# Environmental Litter Assessment
 
-## Abstract
-[150-250 words: Summarize problem (e.g., "Urban waste sorting in Mindanao"), dataset, deep CV method (e.g., YOLOv8 fine-tuned on custom trash images), key results (e.g., 92% mAP), and contributions.][web:25][web:41]
+A local Streamlit prototype for three independent computer-vision workflows:
 
-## Table of Contents
-- [Introduction](#introduction)
-- [Related Work](#related-work)
-- [Methodology](#methodology)
-- [Experiments & Results](#experiments--results)
-- [Discussion](#discussion)
-- [Ethical Considerations](#ethical-considerations)
-- [Conclusion](#conclusion)
-- [Installation](#installation)
-- [References](#references)
+- **BeachLitter:** binary artificial-litter segmentation.
+- **StreetView-Waste Overflow:** visible overflow segmentation with a user-selected region of interest (ROI).
+- **TACO:** instance segmentation across 10 grouped litter classes.
 
-## Introduction
-### Problem Statement
-[Describe the real-world vision problem and why it matters locally (e.g., IoT waste systems in Iligan).]
+The models and datasets are stored separately in Google Drive and are not committed here. This first app version provides the workflow selector, image upload/preview, model-artifact checks, and a manual StreetView ROI selector. Model inference is not connected yet: the exact feature preprocessing for the two OpenCV classifiers and the TACO checkpoint's inference/class mapping still need to be integrated. The app will not report fabricated predictions.
 
-### Objectives
-- [Objective 1: e.g., Achieve >90% detection accuracy]
-- [Objective 2: Integrate with decision logic]
-- [Objective 3: Deploy on edge device]
+## Run locally
 
-![Problem Demo](images/problem_example.gif) [web:41]
+From PowerShell:
 
-## Related Work
-- [Paper 1: YOLOv8 for real-time detection [1]]
-- [Paper 2: Transfer learning on custom datasets [2]]
-- [Gap: Your unique approach, e.g., Mindanao-specific waste classes] [web:25]
+```powershell
+cd .\final-project
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
 
-## Methodology
-### Dataset
-- Source: [e.g., Custom 5K images + COCO subset]
-- Split: 70/15/15 train/val/test
-- Preprocessing: Augmentation, resizing to 640x640 [web:41]
+The app runs locally at the URL printed by Streamlit, usually `http://localhost:8501`.
 
-### Architecture
-![Model Diagram](images/architecture.png)
-- Backbone: [e.g., CSPDarknet53]
-- Head: [e.g., YOLO detection layers]
-- Hyperparameters: Table below
+## Model paths
 
-| Parameter | Value |
-|-----------|-------|
-| Batch Size | 16 |
-| Learning Rate | 0.01 |
-| Epochs | 100 |
-| Optimizer | SGD |
+By default, the app checks these paths relative to `final-project`:
 
-### Training Code Snippet
-train.py excerpt
-model = YOLO('yolov8n.pt')
-model.train(data='dataset.yaml', epochs=100, imgsz=640)
+| Workflow | Environment variable | Default path |
+|---|---|---|
+| BeachLitter | `BEACHLITTER_MODEL_PATH` | `models/beachlitter_rtrees.yml` |
+| StreetView-Waste Overflow | `STREETVIEW_MODEL_PATH` | `models/streetview_overflow_rtrees.yml` |
+| TACO | `TACO_MODEL_PATH` | `models/taco_maskrcnn.pth` |
 
+Set an environment variable to an absolute path when the model is elsewhere. For example:
 
-## Experiments & Results
-### Metrics
-| Model | mAP@0.5 | Precision | Recall | Inference Time (ms) |
-|-------|---------|-----------|--------|---------------------|
-| Baseline (YOLOv8n) | 85% | 0.87 | 0.82 | 12 |
-| **Ours (Fine-tuned)** | **92%** | **0.94** | **0.89** | **15** |
+```powershell
+$env:TACO_MODEL_PATH = "E:\path\to\augmented_finetune_epoch_1.pth"
+```
 
-![Training Curve](images/loss_accuracy.png)
+Large models, datasets, and generated outputs belong outside Git; `models/`, `data/`, and `outputs/` are ignored. The app displays a specific missing-artifact message for the selected workflow.
 
-### Demo
-![Detection Demo](demo/detection.gif)
-[Video: [CSC173_YourLastName_Final.mp4](demo/CSC173_YourLastName_Final.mp4)] [web:41]
+## Important limitations
 
-## Discussion
-- Strengths: [e.g., Handles occluded trash well]
-- Limitations: [e.g., Low-light performance]
-- Insights: [e.g., Data augmentation boosted +7% mAP] [web:25]
-
-## Ethical Considerations
-- Bias: Dataset skewed toward plastic/metal; rural waste underrepresented
-- Privacy: No faces in training data
-- Misuse: Potential for surveillance if repurposed [web:41]
-
-## Conclusion
-[Key achievements and 2-3 future directions, e.g., Deploy to Raspberry Pi for IoT.]
-
-## Installation
-1. Clone repo: `git clone https://github.com/yourusername/your-csc173-repository/final-project/`
-2. Install deps: `pip install -r requirements.txt`
-3. Download weights: See `models/` or run `download_weights.sh` [web:22][web:25]
-
-**requirements.txt:**
-torch>=2.0
-ultralytics
-opencv-python
-albumentations
-
-## References
-[1] Jocher, G., et al. "YOLOv8," Ultralytics, 2023.  
-[2] Deng, J., et al. "ImageNet: A large-scale hierarchical image database," CVPR, 2009. [web:25]
-
-## GitHub Pages
-View this project site: [https://jjmmontemayor.github.io/csc173-1s-2026/final-project/](https://jjmmontemayor.github.io/csc173-1s-2026/final-project/) [web:32]
-
+- The StreetView validation/test ROI metrics use annotated container boxes. For arbitrary uploads, the ROI must be selected by the user or found by a separate container detector; ground-truth boxes are not available.
+- The BeachLitter and StreetView baselines have weak reported segmentation metrics. All results should be presented as experimental prototypes, not reliable production measurements.
+- The app does not retrain models. The dataset/model experiments are recorded as complete in `progress.md`; rerun the Colab notebook only if you intend to repeat or change those experiments.
