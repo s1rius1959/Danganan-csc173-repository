@@ -16,7 +16,7 @@ import streamlit as st
 
 MODELS_DIR = Path(__file__).parent / "models"
 BEACH_MODEL = MODELS_DIR / "beachlitter_random_forest_texture.xml"
-OVERFLOW_MODEL = MODELS_DIR / "streetview_waste_overflow_rtrees.xml"
+OVERFLOW_MODEL = MODELS_DIR / "streetview_waste_overflow_rtrees_expanded.xml"
 TACO_MODEL = MODELS_DIR / "augmented_finetune_epoch_1.pth"
 
 TACO_CLASSES = [
