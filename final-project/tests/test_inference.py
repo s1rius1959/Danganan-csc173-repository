@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
 from inference import (
     extract_color_texture_features,
+    filter_taco_instances,
     load_rtrees_model,
     positive_vote_fraction,
     predict_rtrees_mask,
@@ -79,6 +80,27 @@ class InferenceTests(unittest.TestCase):
             loaded = load_rtrees_model(path)
             self.assertTrue(loaded.isTrained())
             self.assertEqual(loaded.getVarCount(), 9)
+
+    def test_taco_score_threshold_filters_all_prediction_arrays(self):
+        scores = np.array([0.94, 0.95, 0.99], dtype=np.float32)
+        labels = np.array([1, 2, 3], dtype=np.int64)
+        boxes = np.arange(12, dtype=np.float32).reshape(3, 4)
+        masks = np.array(
+            [
+                [[False, True], [True, False]],
+                [[True, True], [False, False]],
+                [[False, False], [True, True]],
+            ]
+        )
+
+        kept_scores, kept_labels, kept_boxes, kept_masks = filter_taco_instances(
+            scores, labels, boxes, masks, 0.95
+        )
+
+        np.testing.assert_allclose(kept_scores, [0.95, 0.99])
+        np.testing.assert_array_equal(kept_labels, [2, 3])
+        np.testing.assert_array_equal(kept_boxes, boxes[1:])
+        np.testing.assert_array_equal(kept_masks, masks[1:])
 
 
 if __name__ == "__main__":
