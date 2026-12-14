@@ -11,7 +11,7 @@
 | Dataset preparation | Complete | Prepared separate BeachLitter, StreetView-Waste, and TACO workflows. |
 | Baseline/model experiments | Complete | Trained traditional Random Forest baselines for BeachLitter and StreetView-Waste, plus a TACO Mask R-CNN. |
 | Model evaluation | Complete for current experiments | BeachLitter and TACO final test evaluations are complete. Both StreetView candidates now have held-out test results; the original pilot remains the selected candidate. |
-| Application | First inference-capable prototype implemented | Three separate workflows support the matching model-loading and image-prediction pipelines. The expanded StreetView artifact was evaluated from the supplied checkpoint; local app verification with downloaded artifacts remains pending. |
+| Application | First inference-capable prototype implemented | Three separate workflows support the matching model-loading and image-prediction pipelines. The app defaults to the expanded StreetView checkpoint to make that experiment usable; the report continues to identify the original pilot as the selected candidate. Local verification with downloaded artifacts remains pending. |
 | Final report and demo | In progress / pending | Document results and limitations; prepare the required demonstration. |
 
 ## 1. Dataset Progress

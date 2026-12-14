@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 
-FEATURE_COUNT = 9
+FEATURE_COUNT = 9  # Lab, HSV, local grayscale mean/std, and gradient magnitude.
 VOTE_BATCH_SIZE = 65_536
 ROW_BATCH_SIZE = 32
 FEATURE_HALO = 4
