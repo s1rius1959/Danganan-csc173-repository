@@ -1,106 +1,37 @@
-# [Project Title: e.g., Real-Time Object Detection for Waste Sorting]
-**CSC173 Intelligent Systems Final Project**  
-*Mindanao State University - Iligan Institute of Technology*  
-**Student:** [Your Full Name], [Student ID]  
-**Semester:** [e.g., AY 2025-2026 Sem 1]  
-[![Python](https://img.shields.io/badge/Python-3.8+-blue)](https://python.org) [![PyTorch](https://img.shields.io/badge/PyTorch-2.0-orange)](https://pytorch.org)
+# Environmental Litter Assessment
 
-## Abstract
-[150-250 words: Summarize problem (e.g., "Urban waste sorting in Mindanao"), dataset, deep CV method (e.g., YOLOv8 fine-tuned on custom trash images), key results (e.g., 92% mAP), and contributions.][web:25][web:41]
+A local Streamlit app with three independent trained-model workflows:
 
-## Table of Contents
-- [Introduction](#introduction)
-- [Related Work](#related-work)
-- [Methodology](#methodology)
-- [Experiments & Results](#experiments--results)
-- [Discussion](#discussion)
-- [Ethical Considerations](#ethical-considerations)
-- [Conclusion](#conclusion)
-- [Installation](#installation)
-- [References](#references)
+- **BeachLitter:** binary artificial-litter segmentation using the OpenCV RTrees model.
+- **StreetView-Waste Overflow:** overflow segmentation at 640 x 360 with a user-selected region of interest.
+- **TACO:** instance segmentation for 10 grouped litter classes using a fine-tuned Mask R-CNN checkpoint.
 
-## Introduction
-### Problem Statement
-[Describe the real-world vision problem and why it matters locally (e.g., IoT waste systems in Iligan).]
+## Run locally
 
-### Objectives
-- [Objective 1: e.g., Achieve >90% detection accuracy]
-- [Objective 2: Integrate with decision logic]
-- [Objective 3: Deploy on edge device]
+From PowerShell:
 
-![Problem Demo](images/problem_example.gif) [web:41]
+```powershell
+cd .\final-project
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r app\requirements.txt
+streamlit run app\app.py
+```
 
-## Related Work
-- [Paper 1: YOLOv8 for real-time detection [1]]
-- [Paper 2: Transfer learning on custom datasets [2]]
-- [Gap: Your unique approach, e.g., Mindanao-specific waste classes] [web:25]
+The app loads model artifacts from `final-project\app\models\`. It performs inference only; it does not retrain models or save uploaded images. The StreetView app currently uses the expanded checkpoint; its metrics are distinct from the original pilot's.
 
-## Methodology
-### Dataset
-- Source: [e.g., Custom 5K images + COCO subset]
-- Split: 70/15/15 train/val/test
-- Preprocessing: Augmentation, resizing to 640x640 [web:41]
+## Model files and evaluation
 
-### Architecture
-![Model Diagram](images/architecture.png)
-- Backbone: [e.g., CSPDarknet53]
-- Head: [e.g., YOLO detection layers]
-- Hyperparameters: Table below
+Download these artifacts from Google Drive into `app\models\`. They are intentionally excluded from Git.
 
-| Parameter | Value |
-|-----------|-------|
-| Batch Size | 16 |
-| Learning Rate | 0.01 |
-| Epochs | 100 |
-| Optimizer | SGD |
+| Workflow | File |
+|---|---|
+| BeachLitter | `beachlitter_random_forest_texture.xml` |
+| StreetView-Waste Overflow | `streetview_waste_overflow_rtrees_expanded.xml` |
+| TACO | `augmented_finetune_epoch_1.pth` |
 
-### Training Code Snippet
-train.py excerpt
-model = YOLO('yolov8n.pt')
-model.train(data='dataset.yaml', epochs=100, imgsz=640)
+The expanded StreetView model was evaluated once on the 65-image test split at the fixed 0.95 validation threshold and 50%-expanded ground-truth container ROI: IoU 0.0338, Dice 0.0654, precision 0.0385, recall 0.2175, and ROI coverage MAE 3.2067 percentage points. The original pilot scored IoU 0.0375, Dice 0.0723, precision 0.0442, recall 0.1989, and ROI coverage MAE 2.4201 percentage points. These are separate models; the original pilot remains the better candidate on IoU, Dice, precision, and coverage error. Do not tune on the test set.
 
+BeachLitter and StreetView use nine pixel features (Lab, HSV, local grayscale mean and standard deviation, and gradient magnitude). The threshold of 0.95 was selected using validation data; changes in the app are exploratory. StreetView test evaluation used annotated container boxes, which are unavailable for arbitrary uploads, so the app requires a user-selected ROI. TACO uses the checkpoint's saved 10-class mapping and an 800-pixel maximum image side.
 
-## Experiments & Results
-### Metrics
-| Model | mAP@0.5 | Precision | Recall | Inference Time (ms) |
-|-------|---------|-----------|--------|---------------------|
-| Baseline (YOLOv8n) | 85% | 0.87 | 0.82 | 12 |
-| **Ours (Fine-tuned)** | **92%** | **0.94** | **0.89** | **15** |
-
-![Training Curve](images/loss_accuracy.png)
-
-### Demo
-![Detection Demo](demo/detection.gif)
-[Video: [CSC173_YourLastName_Final.mp4](demo/CSC173_YourLastName_Final.mp4)] [web:41]
-
-## Discussion
-- Strengths: [e.g., Handles occluded trash well]
-- Limitations: [e.g., Low-light performance]
-- Insights: [e.g., Data augmentation boosted +7% mAP] [web:25]
-
-## Ethical Considerations
-- Bias: Dataset skewed toward plastic/metal; rural waste underrepresented
-- Privacy: No faces in training data
-- Misuse: Potential for surveillance if repurposed [web:41]
-
-## Conclusion
-[Key achievements and 2-3 future directions, e.g., Deploy to Raspberry Pi for IoT.]
-
-## Installation
-1. Clone repo: `git clone https://github.com/yourusername/your-csc173-repository/final-project/`
-2. Install deps: `pip install -r requirements.txt`
-3. Download weights: See `models/` or run `download_weights.sh` [web:22][web:25]
-
-**requirements.txt:**
-torch>=2.0
-ultralytics
-opencv-python
-albumentations
-
-## References
-[1] Jocher, G., et al. "YOLOv8," Ultralytics, 2023.  
-[2] Deng, J., et al. "ImageNet: A large-scale hierarchical image database," CVPR, 2009. [web:25]
-
-## GitHub Pages
-View this project site: [https://jjmmontemayor.github.io/csc173-1s-2026/final-project/](https://jjmmontemayor.github.io/csc173-1s-2026/final-project/) [web:32]
-
+Coverage is image-space pixel coverage, not physical waste area, mass, or container fill level. These are experimental prototypes, not production measurements; BeachLitter and TACO test metrics are weak/modest. Do not commit model files or datasets; `.gitignore` excludes models, data, outputs, virtual environments, and Python cache files.

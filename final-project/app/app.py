@@ -5,7 +5,7 @@ Three separate workflows (matching the notebook):
   2. StreetView Overflow - OpenCV Random Forest overflow segmentation inside a user ROI
   3. TACO             - Mask R-CNN instance segmentation (10 grouped litter classes)
 
-Run:  streamlit run app.py
+Run:  streamlit run app/app.py
 Model files go in ./models (or set the paths in the sidebar).
 """
 from pathlib import Path
@@ -13,18 +13,21 @@ from pathlib import Path
 import cv2
 import numpy as np
 import streamlit as st
+from PIL import Image
+
+from inference import (
+    STREETVIEW_SIZE,
+    load_rtrees_model,
+    load_taco_model,
+    model_modified_time,
+    predict_rtrees_mask,
+    predict_taco_instances,
+)
 
 MODELS_DIR = Path(__file__).parent / "models"
 BEACH_MODEL = MODELS_DIR / "beachlitter_random_forest_texture.xml"
 OVERFLOW_MODEL = MODELS_DIR / "streetview_waste_overflow_rtrees_expanded.xml"
 TACO_MODEL = MODELS_DIR / "augmented_finetune_epoch_1.pth"
-
-TACO_CLASSES = [
-    "Plastic packaging and items", "Cigarette", "Bottle",
-    "Caps, tabs, and lids", "Cans and metal", "Paper and cardboard",
-    "Cups and containers", "Straws and string", "Glass and foam fragments",
-    "Other litter",
-]
 
 st.set_page_config(page_title="Litter & Waste Overflow Assessment", layout="wide")
 
@@ -39,64 +42,14 @@ def load_image(uploaded):
     return img
 
 
-def extract_features(image_bgr):
-    """Same 9 features used in the notebook: Lab, HSV, local mean/std, gradient."""
-    lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
-    hsv = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
-    gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    mean = cv2.blur(gray, (9, 9))
-    mean_sq = cv2.blur(gray * gray, (9, 9))
-    std = np.sqrt(np.maximum(mean_sq - mean * mean, 0))
-    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
-    grad = cv2.magnitude(gx, gy)
-    return np.dstack([lab, hsv, mean, std, grad]).astype(np.float32)
-
-
-def positive_vote_fraction(model, features):
-    votes = model.getVotes(features, 0)
-    labels = votes[0].astype(int)
-    cols = np.flatnonzero(labels == 1)
-    if len(cols) != 1:
-        raise RuntimeError("Could not identify the positive class in model votes.")
-    counts = votes[1:].astype(np.float32)
-    return counts[:, cols[0]] / np.maximum(counts.sum(axis=1), 1)
-
-
 @st.cache_resource(show_spinner="Loading Random Forest...")
-def load_rtrees(path):
-    if not hasattr(cv2, "ml") or not hasattr(cv2.ml, "RTrees_create"):
-        raise RuntimeError("OpenCV RTrees missing. Install opencv-contrib-python-headless.")
-    storage = cv2.FileStorage(str(path), cv2.FILE_STORAGE_READ)
-    if not storage.isOpened():
-        raise OSError(f"Could not open {path}")
-    model = cv2.ml.RTrees_create()
-    model.read(storage.getFirstTopLevelNode())
-    storage.release()
-    if not model.isTrained():
-        raise RuntimeError("Model did not load correctly.")
-    return model
+def load_rtrees(path, modified_time):
+    return load_rtrees_model(path)
 
 
 @st.cache_resource(show_spinner="Loading Mask R-CNN...")
-def load_taco(path):
-    import torch
-    from torchvision.models.detection import maskrcnn_resnet50_fpn_v2
-    from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
-    from torchvision.models.detection.mask_rcnn import MaskRCNNPredictor
-
-    n = len(TACO_CLASSES) + 1
-    model = maskrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None)
-    model.roi_heads.box_predictor = FastRCNNPredictor(
-        model.roi_heads.box_predictor.cls_score.in_features, n)
-    model.roi_heads.mask_predictor = MaskRCNNPredictor(
-        model.roi_heads.mask_predictor.conv5_mask.in_channels, 256, n)
-    ckpt = torch.load(path, map_location="cpu", weights_only=True)
-    model.load_state_dict(ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt)
-    model.transform.min_size = (800,)
-    model.transform.max_size = 800
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    return model.to(device).eval(), device
+def load_taco(path, modified_time):
+    return load_taco_model(path)
 
 
 def overlay_mask(image_bgr, mask, color=(0, 0, 255), alpha=0.5):
@@ -124,12 +77,9 @@ def missing_model(path):
 def segment_rf(image, model_path, size, threshold, roi=None):
     if not Path(model_path).exists():
         missing_model(model_path)
-    model = load_rtrees(str(model_path))
-    h, w = image.shape[:2]
+    model = load_rtrees(str(model_path), model_modified_time(model_path))
     small = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
-    feats = extract_features(small)
-    frac = positive_vote_fraction(model, feats.reshape(-1, feats.shape[2]))
-    mask = (frac.reshape(small.shape[:2]) >= threshold)
+    frac, mask = predict_rtrees_mask(model, small, threshold=threshold)
     if roi is not None:
         x1, y1, x2, y2 = roi
         roi_mask = np.zeros_like(mask)
@@ -162,9 +112,12 @@ def page_beach():
 
 def page_overflow():
     st.subheader("StreetView-Waste - overflow assessment")
-    st.caption("Random Forest overflow pixels inside a container region of interest. "
-               "Pilot test IoU 0.038 / Dice 0.072. The app cannot detect containers, "
-               "so choose the ROI yourself.")
+    st.caption(
+        "Expanded-model test IoU 0.0338 / Dice 0.0654 at threshold 0.95; "
+        "the original pilot scored IoU 0.0375 / Dice 0.0723. The models are "
+        "distinct. Test metrics used ground-truth container boxes, not this "
+        "user-selected ROI, so they are not directly comparable."
+    )
     up = st.file_uploader("Upload a street-level image", type=["jpg", "jpeg", "png"], key="o")
     thr = st.slider("Vote threshold", 0.5, 1.0, 0.95, 0.01, key="ot")
     st.markdown("**Container ROI** (fractions of the image; drawn as the green box)")
@@ -173,14 +126,20 @@ def page_overflow():
     x2 = c[1].slider("Right", 0.0, 1.0, 0.75, 0.01)
     y1 = c[2].slider("Top", 0.0, 1.0, 0.25, 0.01)
     y2 = c[3].slider("Bottom", 0.0, 1.0, 0.9, 0.01)
-    expand = st.slider("Expand ROI by (%)", 0, 100, 50, 5,
-                       help="The notebook's selected policy expands container boxes by 50%.")
+    expand = st.slider(
+        "Expand ROI by (%)",
+        0,
+        100,
+        50,
+        5,
+        help="Expansion is applied on each side; the test policy used 50% per side.",
+    )
     if not up:
         return
     if x2 <= x1 or y2 <= y1:
         st.error("ROI right/bottom must exceed left/top.")
         return
-    bw, bh = (x2 - x1) * expand / 200, (y2 - y1) * expand / 200
+    bw, bh = (x2 - x1) * expand / 100, (y2 - y1) * expand / 100
     roi = (max(0, x1 - bw), max(0, y1 - bh), min(1, x2 + bw), min(1, y2 + bh))
     img = load_image(up)
     small, mask, roi_mask, _ = segment_rf(img, OVERFLOW_MODEL, (640, 360), thr, roi)
@@ -206,26 +165,22 @@ def page_taco():
         return
     if not TACO_MODEL.exists():
         missing_model(TACO_MODEL)
-    import torch
-    model, device = load_taco(str(TACO_MODEL))
+    model, class_names, device, torch = load_taco(
+        str(TACO_MODEL), model_modified_time(TACO_MODEL)
+    )
     img = load_image(up)
-    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    scale = 800 / max(rgb.shape[:2])
-    if scale < 1:
-        rgb = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().div(255).to(device)
+    rgb_image = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
     with st.spinner("Running Mask R-CNN..."):
-        with torch.no_grad():
-            pred = model([tensor])[0]
-    keep = pred["scores"].cpu().numpy() >= thr
-    boxes = pred["boxes"].cpu().numpy()[keep]
-    labels = pred["labels"].cpu().numpy()[keep]
-    scores = pred["scores"].cpu().numpy()[keep]
-    masks = (pred["masks"][:, 0].cpu().numpy() >= 0.5)[keep]
-
+        scores, labels, boxes, masks = predict_taco_instances(
+            model, rgb_image, device, torch
+        )
+    rgb = np.asarray(rgb_image)
     out = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-    palette = [tuple(int(v * 255) for v in c[:3][::-1])
-               for c in __import__("matplotlib").cm.tab10.colors]
+    palette = [
+        (54, 65, 255), (67, 160, 46), (218, 105, 9), (0, 135, 191),
+        (223, 80, 130), (56, 70, 191), (168, 136, 31), (0, 80, 130),
+        (158, 76, 191), (106, 96, 87),
+    ]
     union = np.zeros(out.shape[:2], bool)
     for b, l, s, m in zip(boxes, labels, scores, masks):
         col = palette[(int(l) - 1) % 10]
@@ -233,7 +188,7 @@ def page_taco():
         union |= m
         x1, y1, x2, y2 = map(int, b)
         cv2.rectangle(out, (x1, y1), (x2, y2), col, 2)
-        cv2.putText(out, f"{TACO_CLASSES[int(l) - 1]} {s:.2f}", (x1, max(12, y1 - 4)),
+        cv2.putText(out, f"{class_names[int(l) - 1]} {s:.2f}", (x1, max(12, y1 - 4)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, col, 1, cv2.LINE_AA)
     c1, c2 = st.columns(2)
     c1.image(rgb, caption="Input", use_container_width=True)
@@ -241,7 +196,7 @@ def page_taco():
     st.metric("Litter coverage (union of masks)", f"{union.mean() * 100:.2f}%")
     if len(scores):
         st.dataframe(
-            {"Class": [TACO_CLASSES[int(l) - 1] for l in labels],
+            {"Class": [class_names[int(l) - 1] for l in labels],
              "Score": [round(float(s), 3) for s in scores],
              "Area (px)": [int(m.sum()) for m in masks]},
             use_container_width=True)

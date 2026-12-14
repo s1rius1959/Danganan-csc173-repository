@@ -10,8 +10,8 @@
 |---|---|---|
 | Dataset preparation | Complete | Prepared separate BeachLitter, StreetView-Waste, and TACO workflows. |
 | Baseline/model experiments | Complete | Trained traditional Random Forest baselines for BeachLitter and StreetView-Waste, plus a TACO Mask R-CNN. |
-| Model evaluation | Complete for current experiments | TACO final test evaluation is complete. StreetView expanded model was compared on validation; the original pilot remains the selected candidate. |
-| Application | Not started | Next major phase: build an app that presents the tasks as separate workflows. |
+| Model evaluation | Complete for current experiments | BeachLitter and TACO final test evaluations are complete. Both StreetView candidates now have held-out test results; the original pilot remains the selected candidate. |
+| Application | First inference-capable prototype implemented | Three separate workflows support the matching model-loading and image-prediction pipelines. The app defaults to the expanded StreetView checkpoint to make that experiment usable; the report continues to identify the original pilot as the selected candidate. Local verification with downloaded artifacts remains pending. |
 | Final report and demo | In progress / pending | Document results and limitations; prepare the required demonstration. |
 
 ## 1. Dataset Progress
@@ -46,7 +46,7 @@ An OpenCV RTrees pixel classifier was trained with nine color/texture features. 
 
 On validation using container boxes expanded by 50% (the selected ROI policy), the original pilot achieved IoU 0.0684 and Dice 0.1281 at threshold 0.95. The expanded model achieved IoU 0.0591 and Dice 0.1116 at the same threshold. The original pilot remains the selected model because the expanded training experiment did not improve validation IoU. The expanded model is retained as a separate experiment.
 
-The original pilot's held-out test results were IoU 0.0375 and Dice 0.0723 within the 50% expanded container ROI at threshold 0.95. These ROI metrics rely on annotated container boxes; inference on arbitrary user images will need a user-defined ROI or a separate container-detection method. The expanded model has not been evaluated on the test set.
+The original pilot's held-out test results were IoU 0.0375, Dice 0.0723, precision 0.0442, recall 0.1989, and ROI coverage MAE 2.4201 percentage points. The expanded model was then evaluated once on the same 65-image test split using the fixed 0.95 validation threshold and 50%-expanded ground-truth container ROI. It achieved IoU 0.0338, Dice 0.0654, precision 0.0385, recall 0.2175, and ROI coverage MAE 3.2067 percentage points. The expanded model has lower IoU, Dice, and precision, but higher recall and coverage error; the original pilot remains the selected candidate. Do not tune on the test set. These ROI metrics use annotated container boxes; arbitrary uploads need a user-selected ROI or a separate container detector.
 
 ### TACO Instance Segmentation
 
@@ -78,9 +78,9 @@ These are modest prototype results. The test split has been used for final evalu
 
 ## 4. Next Steps
 
-- [ ] Build the required application with separate BeachLitter, StreetView-Waste Overflow, and TACO workflows.
-- [ ] Decide how the StreetView app will obtain a container ROI for user-submitted images.
-- [ ] Test each app workflow with representative images and clearly show predictions and limitations.
+- [x] Build the first application version with separate BeachLitter, StreetView-Waste Overflow, and TACO workflows.
+- [x] Use a user-selected StreetView ROI for arbitrary uploads; a separate container detector remains a possible future improvement.
+- [ ] Download the selected model artifacts from Google Drive and verify each workflow with representative images.
 - [ ] Write the final README and project report with dataset-specific methods, metrics, and limitations.
 - [ ] Prepare and record the required project demonstration.
 
