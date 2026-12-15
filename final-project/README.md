@@ -27,6 +27,8 @@ This project investigates image-based assessment of visible litter and waste ove
 
 ## Introduction
 
+Litter and overflowing waste containers harm public spaces, coastlines, and community health, yet monitoring them still depends largely on manual inspection, which is slow and inconsistent. Computer vision offers a way to screen images for visible waste and to quantify how much of a scene it occupies. This project, developed for CSC173 Intelligent Systems, explores that idea using three public datasets: BeachLitter, StreetView-Waste, and TACO. Because each dataset has different annotations and goals, the project builds three separate workflows: two OpenCV Random Trees pixel classifiers and one Mask R-CNN instance-segmentation model. It also provides a local Streamlit app for trying them. The work is a prototype study of what these baselines can and cannot do, not a deployable monitoring system.
+
 ### Problem Statement
 
 Litter scattered in outdoor spaces and waste accumulating around containers can be difficult to assess consistently by manual inspection. This project explores whether image segmentation can identify visible litter and estimate the portion of an image or analysis region occupied by predicted waste. The study uses existing public datasets; it does not claim to measure real-world waste mass, physical area, or exact container fill level.
