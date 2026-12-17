@@ -157,3 +157,8 @@ python -m unittest discover -s tests -v
 3. Proença, P. F. and Simões, P. “TACO: Trash Annotations in Context for Litter Detection.” arXiv:2003.06975, 2020. [Paper](https://arxiv.org/abs/2003.06975) · [Dataset repository](https://github.com/pedropro/TACO) · [Zenodo](https://zenodo.org/records/3587843)
 4. He, K., Gkioxari, G., Dollár, P., and Girshick, R. “Mask R-CNN.” *Proceedings of the IEEE International Conference on Computer Vision (ICCV)*, 2017. [https://arxiv.org/abs/1703.06870](https://arxiv.org/abs/1703.06870)
 5. OpenCV. “cv::ml::RTrees Class Reference.” [https://docs.opencv.org/4.x/d0/d65/classcv_1_1ml_1_1RTrees.html](https://docs.opencv.org/4.x/d0/d65/classcv_1_1ml_1_1RTrees.html)
+
+
+## Video Presentation
+- Presentation: https://youtu.be/2o94jOJzIac
+- App Demo: https://youtu.be/emScxw96YH0
